@@ -43,15 +43,20 @@ public class GoogleDrivePluginPlugin extends Plugin {
             File appDataDumpFile = File.createTempFile("appData_", ".dump", getContext().getCacheDir());
             String storeAppDataStatus = implementation.storeAppData(appData, appDataDumpFile, authToken, appName);
 
-            File syncStateDumpFile = File.createTempFile("syncState_", ".dump", getContext().getCacheDir());
-            String syncStateStatus = implementation.storeSyncData(syncState, syncStateDumpFile, authToken, appName);
-
             JSObject ret = new JSObject();
-            if (Objects.equals(storeAppDataStatus, "OK") && Objects.equals(syncStateStatus, "OK")) {
-                ret.put("status", "OK");
+            if (!Objects.equals(storeAppDataStatus, "OK")) {
+                ret.put("status", storeAppDataStatus + " | syncState SKIPPED");
             }
-            else{
-                ret.put("status", storeAppDataStatus + " | " + syncStateStatus);
+            else {
+                File syncStateDumpFile = File.createTempFile("syncState_", ".dump", getContext().getCacheDir());
+                String syncStateStatus = implementation.storeSyncData(syncState, syncStateDumpFile, authToken, appName);
+
+                if (Objects.equals(syncStateStatus, "OK")) {
+                    ret.put("status", "OK");
+                }
+                else{
+                    ret.put("status", storeAppDataStatus + " | " + syncStateStatus);
+                }
             }
 
             call.resolve(ret);
