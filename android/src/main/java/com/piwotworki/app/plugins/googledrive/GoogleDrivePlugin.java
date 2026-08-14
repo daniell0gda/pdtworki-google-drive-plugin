@@ -279,8 +279,18 @@ public class GoogleDrivePlugin {
 
         // JSON string representing the update object (can be empty)
 
-        // Parse the original JSON string into a JSONObject
-        JSONObject objToBeUpdated = new JSONObject(existing);
+        // Parse the original JSON string into a JSONObject. The remote copy can be
+        // corrupted by a previous buggy sync (e.g. double-encoded), in which case
+        // JSONTokener resolves it to a String rather than a Map and the JSONObject(String)
+        // constructor throws "<type> cannot be converted to JSONObject". Falling back to an
+        // empty object lets this sync overwrite the bad remote data instead of failing forever.
+        JSONObject objToBeUpdated;
+        try {
+            objToBeUpdated = new JSONObject(existing);
+        } catch (JSONException ex) {
+            Log.w("GoogleDrivePlugin", "Existing remote data was not a valid JSON object, overwriting it: " + ex.getMessage());
+            objToBeUpdated = new JSONObject();
+        }
 
         // Parse the update JSON string into a JSONObject
         JSONObject objWithNewValues = new JSONObject(withNewValues);
