@@ -124,9 +124,10 @@ public class GoogleDrivePlugin {
             var foundFile = files.get(0);
             return downloadFile(service, foundFile);
 
-        } catch (IllegalStateException ex) {
-            return new String[]{"", "SHOULD_RELOGIN"};
         } catch (Exception ex) {
+            if (isTokenRejected(ex)) {
+                return new String[]{"", "SHOULD_RELOGIN"};
+            }
 
             String value = ex.getMessage();
             if (value == null || value.isEmpty()) {
@@ -137,13 +138,22 @@ public class GoogleDrivePlugin {
         }
     }
 
+    private static boolean isTokenRejected(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof IllegalStateException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private List<File> getFileList(Drive service, String fileName) throws Exception {
         FileList fileListService;
         try{
             fileListService = queryForFile(service, fileName);
         }
         catch(Exception ex){
-            throw new Exception(String.format("Querying for file %s failed. Msg: %s Stack: %s", fileName, ex.getMessage(), Arrays.toString(ex.getStackTrace())));
+            throw new Exception(String.format("Querying for file %s failed. Msg: %s Stack: %s", fileName, ex.getMessage(), Arrays.toString(ex.getStackTrace())), ex);
         }
 
 
@@ -171,9 +181,10 @@ public class GoogleDrivePlugin {
 
             var foundFile = files.get(0);
             return downloadFile(service, foundFile);
-        } catch (IllegalStateException ex) {
-            return new String[]{"", "SHOULD_RELOGIN"};
         } catch (Exception ex) {
+            if (isTokenRejected(ex)) {
+                return new String[]{"", "SHOULD_RELOGIN"};
+            }
             return new String[]{"", "Error: " + ex.getMessage()};
         }
     }
@@ -205,11 +216,11 @@ public class GoogleDrivePlugin {
 
             createOrUpdateFile(service, dumpFile, DATA_FILENAME);
 
-        } catch (IllegalStateException ex) {
-            value = "SHOULD_RELOGIN";
         } catch (Exception ex) {
             value = ex.getMessage();
-            if (value == null || value.isEmpty()) {
+            if (isTokenRejected(ex)) {
+                value = "SHOULD_RELOGIN";
+            } else if (value == null || value.isEmpty()) {
                 value = "StoreAppData Exception of type " + ex.getClass().getName() + " had no information";
             }
         }
@@ -337,11 +348,11 @@ public class GoogleDrivePlugin {
 
             createOrUpdateFile(service, dumpFile, SYNC_FILENAME);
 
-        } catch (IllegalStateException ex) {
-            value = "SHOULD_RELOGIN";
         } catch (Exception ex) {
             value = ex.getMessage();
-            if (value == null || value.isEmpty()) {
+            if (isTokenRejected(ex)) {
+                value = "SHOULD_RELOGIN";
+            } else if (value == null || value.isEmpty()) {
                 value = "StoreSyncData Exception of type " + ex.getClass().getName() + " had no information";
             }
         }
